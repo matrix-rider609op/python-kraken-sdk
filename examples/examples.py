@@ -8,28 +8,21 @@ import logging.config
 from dotenv import dotenv_values
 from datetime import datetime
 
-from client import User, Market, Trade, Funding, Staking, WsClient
-from websocket.websocket import KrakenWsClient
+from kraken.client import User, Market, Trade, Funding, Staking
+from kraken.websocket.websocket import KrakenWsClient
 
 
 logging.basicConfig(
-    #filename=f'{LOG_DIR}/{file_name}.log',
     format='%(asctime)s %(module)s,line: %(lineno)d %(levelname)8s | %(message)s',
     datefmt='%Y/%m/%d %H:%M:%S',
     filemode='w',
     level=logging.INFO
 )
 logging.getLogger().setLevel(logging.INFO)
-# screen_handler = logging.StreamHandler(stream=sys.stdout)
-# screen_handler.setFormatter(logging.Formatter(
-#     fmt='%(asctime)s %(module)s,line: %(lineno)d %(levelname)8s | %(message)s',
-#     datefmt='%Y-%m-%d %H:%M:%S' # %I:%M:%S %p AM|PM format
-# ))
-# logging.getLogger().addHandler(screen_handler)
 logging.getLogger('requests').setLevel(logging.WARNING)
 logging.getLogger('urllib3').setLevel(logging.WARNING)
 
-async def main() -> None:
+def main() -> None:
 
     key = dotenv_values('.env')['API_KEY']
     secret = dotenv_values('.env')['SECRET_KEY']
@@ -80,48 +73,89 @@ async def main() -> None:
     # ____Trade_________________________
     trade = Trade(key=key, secret=secret)
 
+    # print(trade.create_order(
+    #     ordertype='limit',
+    #     side='buy',
+    #     volume=1,
+    #     pair='BTC/EUR',
+    #     price=20000
+    # ))
+    # print(trade.create_order_batch(
+    #     orders=[{
+    #         'ordertype:': 'limit',
+    #         'price': 20000,
+    #         'type': 'buy',
+    #         'volume': 1
+
+    #     },{
+    #         'ordertype': 'limit',
+    #         'type': 'buy',
+    #         'volume': '1',
+    #         'price': 19000
+    #     },{
+    #         'close': {
+    #              'ordertype': 'stop-loss-limit',
+    #              'price': 37000,
+    #              'price2': 36000
+    #         },
+    #         'ordertype': 'limit',
+    #         'price': 40000,
+    #         'price2': 39000,
+    #         'timeinforce': 'GTC',
+    #         'type': 'buy',
+    #         'userref': '12123123',
+    #         'volume': '0.5'
+    #     }],
+    #     deadline='2022-10-24T14:14:23Z',
+    #     pair='BTC/EUR',
+    #     validate=True
+    # ))
+
+    # print(trade.edit_order(
+    #     txid='sometxid',
+    #     pair='BTC/EUR',
+    #     volume='4.2',
+    #     price=17000
+    # ))
+
+    # print(trade.cancel_order(
+    #     txid='sometxid'
+    # ))
+
+    # print(trade.cancel_all_orders())
+
+    # print(trade.cancel_all_orders_after_x(
+    #     timeout=60
+    # ))
+
+    # print(trade.cancel_order_batch(
+    #     orders=['OG5V2Y-RYKVL-DT3V3B','OP5V2Y-RYKVL-ET3V3B']
+    # ))
+
 
     # ____Funding___________________________
     funding = Funding(key=key, secret=secret)
 
+    # print(funding.get_deposit_methods(asset='DOT'))
+    # print(funding.get_deposit_address(asset='DOT', method='Polkadot'))
+    # print(funding.get_recend_deposits_status(asset='DOT'))
+    # print(funding.get_withdrawal_info(asset='DOT', key='MyPolkadotWallet', amount='200'))
+    # print(funding.withdraw_funds(asset='DOT', key='MyPolkadotWallet', amount=200))
+    # print(funding.get_recend_withdraw_status(asset='DOT' ))
+    # print(funding.cancel_widthdraw(asset='DOT', refid='12345'))
+    # print(funding.wallet_transfer(asset='ETH', amount=0.100, from_='Spot Wallet', to='Futures Wallet'))
 
     # ____Staking___________________________
     staking = Staking(key=key, secret=secret)
 
-
-    # ____Websocket_Client____________________
-    wsClient = WsClient(key=key, secret=secret)
-
-    # print(wsClient.get_ws_token())
-
-
-    # ---- W E B S O C K E T - S T U F F ----
-    # ___Trading_Bot_Integration______________
-
-    class Bot(KrakenWsClient):
-
-        async def on_message(self, event) -> None:
-            if 'event' in event:
-                topic = event['event']
-                if topic == 'heartbeat': return
-                elif topic == 'pong': return
-            print(f'--->{event}')
-                # await self._client.create_order(
-                #     ordertype='limit',
-                #     side='buy',
-                #     pair='BTC/EUR',
-                #     price=20000,
-                #     volume=1
-                # )
+    # print(staking.stake_asset(asset='DOT', amount=20, method='polkadot-staked'))
+    # print(staking.unstake_asset(asset='DOT.S', amount=20, method='polkadot-staked'))
+    # print(staking.list_stakeable_assets())
+    # print(staking.get_pending_staking_transactions())
+    # print(staking.list_staking_transactions())
 
 
 
-    # bot = Bot(wsClient)
-    # await bot.subscribe(pair=['BTC/EUR'], subscription={ 'name': 'ticker' }, private=False)
-
-    # while True:
-    #     await asyncio.sleep(6)
 
 if __name__ == '__main__':
-    loop = asyncio.get_event_loop()
-    loop.run_until_complete(main())
+    main()
