@@ -1,28 +1,24 @@
-import os, sys, time
+import sys, time
 import asyncio
 import logging, logging.config
 from dotenv import dotenv_values
-from datetime import datetime
 import traceback
 import urllib3
 import requests 
 
 try:
-    from kraken.futures.client import KrakenFuturesWSClient
     from kraken.exceptions.exceptions import KrakenExceptions
-    from kraken.futures.client import User, Market, Trade, Funding
+    from kraken.futures.client import User, Market, Trade, Funding, KrakenFuturesWSClient
 except:
     print('USING LOCAL MODULE')
     sys.path.append('/Users/benjamin/repositories/Trading/python-kraken-sdk')
-    from kraken.futures.client import KrakenFuturesWSClient
     from kraken.exceptions.exceptions import KrakenExceptions
-    from kraken.futures.client import User, Market, Trade, Funding
+    from kraken.futures.client import User, Market, Trade, Funding, KrakenFuturesWSClient
 
 logging.basicConfig(
     format='%(asctime)s %(module)s,line: %(lineno)d %(levelname)8s | %(message)s',
     datefmt='%Y/%m/%d %H:%M:%S',
-    filemode='w',
-    level=logging.INFO
+    level=logging.INFO,
 )
 logging.getLogger().setLevel(logging.INFO)
 logging.getLogger('requests').setLevel(logging.WARNING)
@@ -56,6 +52,7 @@ class TradingBot(KrakenFuturesWSClient):
         self.__funding = Funding(key=config['key'], secret=config['secret'])
 
     async def on_message(self, event) -> None:
+        '''receives all events that came form the websocket connection'''
         logging.info(event)
         # ... apply your trading strategy here
         # call functions of self.__trade and other clients if conditions met... 
@@ -69,6 +66,7 @@ class TradingBot(KrakenFuturesWSClient):
         logging.warn(f'Save exit triggered, reason: {reason}')
         # save data ... 
         # maybe close trades ...
+        # enable dead man switch
         exit(1)
 
 
@@ -100,10 +98,19 @@ class ManagedBot(object):
         except KeyboardInterrupt: pass
         finally: 
             loop.close()
-            if self.__tratingStrategy != None:
+            if self.__tradingStrategy != None:
                 self.__tradingStrategy.save_exit(reason='Asyncio loop left')
 
     async def __main(self) -> None:
+        '''
+            Instantiates the trading strategy (bot) and subscribes to the 
+            desired websocket feeds. While no exception within the strategy occur 
+            run the loop.
+
+            This variable exception_occur which is an attribute of the KrakenFuturesWSClient
+            can be set individually but is also beeing set to True if the websocket connection 
+            has some fatal error. This is used to exit the asyncio loop. 
+        '''
         self.__tratingStrategy = TradingBot(config=self.__config)
 
         await self.__tratingStrategy.subscribe(feed='ticker', products=self.__config['products'])
